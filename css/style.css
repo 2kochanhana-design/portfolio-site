@@ -198,7 +198,7 @@ img {
     position: relative;
     overflow: visible;
     padding: 20px 20px 60px;
-    min-height: calc(106px + min(1831.48px, calc(487.1vw + 10px)));
+    min-height: calc(122px + 487.1vw);
     color: var(--green);
     background: #fff;
 }
@@ -229,8 +229,8 @@ img {
     z-index: 0;
     top: 62px;
     left: 50%;
-    width: calc(100% + 2px);
-    max-width: 376px;
+    width: 100vw;
+    max-width: none;
     pointer-events: none;
     transform: translateX(-50%);
     transform-origin: top;
