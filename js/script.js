@@ -2,6 +2,9 @@
     const typingText = document.querySelector(".typing-text");
     const typingCursor = document.querySelector(".typing-cursor");
     const imageCards = [...document.querySelectorAll(".top__image-frame")];
+    const selectedWorks = document.querySelector(".selected-works");
+    const selectedWorkCards = [...document.querySelectorAll(".selected-work")];
+    const selectedWorksLineImages = [...document.querySelectorAll(".selected-works__line img")];
     const approachElements = [...document.querySelectorAll(".approach__reveal")];
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -98,6 +101,77 @@
         }
     };
 
+    const revealSelectedWorks = () => {
+        if (!selectedWorks) return;
+
+        let lineReady = reducedMotion;
+
+        const updateLineProgress = () => {
+            if (selectedWorksLineImages.length === 0) return;
+
+            if (!selectedWorks.classList.contains("is-visible") || !lineReady) {
+                selectedWorksLineImages.forEach((image) => {
+                    image.style.clipPath = "inset(0 0 100% 0)";
+                });
+                return;
+            }
+
+            const lineRect = selectedWorksLineImages[0].getBoundingClientRect();
+            const scrollDistance = lineRect.height + window.innerHeight;
+            const progress = Math.min(
+                1,
+                Math.max(0, (window.innerHeight - lineRect.top) / scrollDistance),
+            );
+
+            selectedWorksLineImages.forEach((image) => {
+                image.style.clipPath = `inset(0 0 ${(1 - progress) * 100}% 0)`;
+            });
+        };
+
+        if (reducedMotion || !("IntersectionObserver" in window)) {
+            selectedWorks.classList.add("is-visible");
+            selectedWorkCards.forEach((card) => card.classList.add("is-visible"));
+            selectedWorksLineImages.forEach((image) => {
+                image.style.clipPath = "inset(0 0 0 0)";
+            });
+            return;
+        }
+
+        let animationFrame = 0;
+        const requestLineProgress = () => {
+            if (animationFrame) return;
+
+            animationFrame = window.requestAnimationFrame(() => {
+                animationFrame = 0;
+                updateLineProgress();
+            });
+        };
+
+        updateLineProgress();
+        window.addEventListener("scroll", requestLineProgress, { passive: true });
+        window.addEventListener("resize", requestLineProgress);
+
+        const selectedWorksObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+
+                entry.target.classList.add("is-visible");
+
+                if (entry.target === selectedWorkCards[0]) {
+                    selectedWorks.classList.add("is-visible");
+                    window.setTimeout(() => {
+                        lineReady = true;
+                        requestLineProgress();
+                    }, 220);
+                }
+
+                observer.unobserve(entry.target);
+            });
+        }, { threshold: 0.12 });
+
+        selectedWorkCards.forEach((card) => selectedWorksObserver.observe(card));
+    };
+
     const revealApproach = () => {
         if (reducedMotion) {
             approachElements.forEach((element) => element.classList.add("is-visible"));
@@ -125,5 +199,6 @@
 
     startTyping();
     startImageLoop();
+    revealSelectedWorks();
     revealApproach();
 })();
