@@ -4,8 +4,20 @@
     const imageCards = [...document.querySelectorAll(".top__image-frame")];
     const selectedWorks = document.querySelector(".selected-works");
     const selectedWorkCards = [...document.querySelectorAll(".selected-work")];
+    const selectedWorkCaptions = [...document.querySelectorAll(".selected-work__caption")];
     const selectedWorksLineImages = [...document.querySelectorAll(".selected-works__line img")];
     const approachElements = [...document.querySelectorAll(".approach__reveal")];
+    const moreWorksTracks = [...document.querySelectorAll(".more-works__track")];
+    const moreWorksHeadline = document.querySelector(".more-works__headline-track");
+    const sectionRevealElements = [...document.querySelectorAll([
+        ".more-works__arrow",
+        ".more-works__viewport",
+        ".more-works__meta",
+        ".more-works__headline-viewport",
+        ".more-works__about",
+        ".profile-details__introduction",
+        ".profile-details__item",
+    ].join(", "))];
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const text = typingText?.textContent.trim() || "";
@@ -131,6 +143,7 @@
         if (reducedMotion || !("IntersectionObserver" in window)) {
             selectedWorks.classList.add("is-visible");
             selectedWorkCards.forEach((card) => card.classList.add("is-visible"));
+            selectedWorkCaptions.forEach((caption) => caption.classList.add("is-visible"));
             selectedWorksLineImages.forEach((image) => {
                 image.style.clipPath = "inset(0 0 0 0)";
             });
@@ -170,6 +183,20 @@
         }, { threshold: 0.12 });
 
         selectedWorkCards.forEach((card) => selectedWorksObserver.observe(card));
+
+        const captionObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+            });
+        }, {
+            threshold: 0.2,
+            rootMargin: "0px 0px -8% 0px",
+        });
+
+        selectedWorkCaptions.forEach((caption) => captionObserver.observe(caption));
     };
 
     const revealApproach = () => {
@@ -197,8 +224,65 @@
         window.addEventListener("scroll", revealOnScroll, { passive: true });
     };
 
+    const setupMarquees = () => {
+        const marqueeTracks = [...moreWorksTracks];
+
+        if (moreWorksHeadline) {
+            marqueeTracks.push(moreWorksHeadline);
+        }
+
+        marqueeTracks.forEach((track) => {
+            const group = track.firstElementChild;
+            if (!group) return;
+
+            const clone = group.cloneNode(true);
+            clone.setAttribute("aria-hidden", "true");
+            clone.querySelectorAll("a").forEach((link) => link.setAttribute("tabindex", "-1"));
+            track.append(clone);
+        });
+
+        const updateLoopDistances = () => {
+            marqueeTracks.forEach((track) => {
+                const group = track.firstElementChild;
+                if (!group) return;
+
+                const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+                track.style.setProperty("--loop-distance", `${group.getBoundingClientRect().width + gap}px`);
+            });
+        };
+
+        updateLoopDistances();
+        window.addEventListener("resize", updateLoopDistances);
+        document.fonts?.ready.then(updateLoopDistances);
+    };
+
+    const revealRemainingSections = () => {
+        if (sectionRevealElements.length === 0) return;
+
+        if (reducedMotion || !("IntersectionObserver" in window)) {
+            sectionRevealElements.forEach((element) => element.classList.add("is-visible"));
+            return;
+        }
+
+        const observer = new IntersectionObserver((entries, currentObserver) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+
+                entry.target.classList.add("is-visible");
+                currentObserver.unobserve(entry.target);
+            });
+        }, {
+            threshold: 0.12,
+            rootMargin: "0px 0px -5% 0px",
+        });
+
+        sectionRevealElements.forEach((element) => observer.observe(element));
+    };
+
+    setupMarquees();
     startTyping();
     startImageLoop();
     revealSelectedWorks();
     revealApproach();
+    revealRemainingSections();
 })();
